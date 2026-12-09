@@ -17,8 +17,8 @@ import { ContactForm } from "./ContactForm";
  * Revize bod 16: v poli jména bylo jako placeholder vymyšlené jméno.
  * Nahrazeno neutrálním popisem pole.
  *
- * Formulář odesílá přes Web3Forms (bez vlastního backendu, viz
- * ContactForm.tsx) na e-mail navázaný na NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY.
+ * Formulář odesílá přes vlastní API route `/api/contact` do Resendu (viz
+ * `ContactForm.tsx` a `src/app/api/contact/route.ts`).
  *
  * Sekce jede na tmavě modré ploše (tone="navy"). Pole formuláře zůstávají
  * bílá bez ohledu na tón — jen jejich popisky (`FieldShell` v TextField.tsx)

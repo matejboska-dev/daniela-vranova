@@ -11,15 +11,13 @@ import {
 import { cn } from "@/lib/cn";
 import type { Content, Locale } from "@/content";
 
-const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+const CONTACT_ENDPOINT = "/api/contact";
 
 type Status = "idle" | "sending" | "success" | "error";
 
 /**
- * Odesílání jde přímo z prohlížeče na Web3Forms (žádný vlastní backend).
- * Přístupový klíč je párovaný s cílovou adresou na straně Web3Forms — proto
- * je nutný `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` v `.env.local` i v proměnných
- * prostředí hostingu. Bez klíče formulář nahlásí chybu, ale web dál běží.
+ * Odesílání jde přes vlastní API route `/api/contact`, která na serveru
+ * předá poptávku i přiložené soubory do Resendu (`RESEND_API_KEY`).
  */
 export function ContactForm({
   contact,
@@ -29,31 +27,31 @@ export function ContactForm({
   locale: Locale;
 }) {
   const [status, setStatus] = useState<Status>("idle");
+  const [files, setFiles] = useState<File[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
-    if (!accessKey) {
-      setStatus("error");
-      return;
-    }
-
     setStatus("sending");
 
     const formData = new FormData(event.currentTarget);
-    formData.set("access_key", accessKey);
+    // Soubory z drag & dropu i file pickeru držíme v React stavu, protože
+    // nativní <input type="file"> neumožňuje spolehlivě skládat a mazat položky.
+    formData.delete("dokument");
+    for (const file of files) {
+      formData.append("dokument", file);
+    }
 
     try {
-      const response = await fetch(WEB3FORMS_ENDPOINT, {
+      const response = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as { success: boolean };
+      const result = (await response.json()) as { success?: boolean };
 
-      if (result.success) {
+      if (response.ok && result.success) {
         setStatus("success");
+        setFiles([]);
         formRef.current?.reset();
       } else {
         setStatus("error");
@@ -83,7 +81,7 @@ export function ContactForm({
         }
       />
 
-      {/* Honeypot pro Web3Forms — bot pole vyplní, člověk ho nevidí ani neslyší. */}
+      {/* Honeypot — bot pole vyplní, člověk ho nevidí ani neslyší. */}
       <input
         type="checkbox"
         name="botcheck"
@@ -146,6 +144,9 @@ export function ContactForm({
         label={contact.upload.label}
         dropText={contact.upload.dropText}
         hint={contact.upload.hint}
+        files={files}
+        onFilesChange={setFiles}
+        locale={locale}
       />
 
       <div className="flex flex-col gap-4 pt-2 sm:flex-row sm:items-center">
